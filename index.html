@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>大阪杯 2026 AI FULL ANALYSIS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;700;900&display=swap');
+        
+        body { 
+            font-family: 'Noto Sans JP', sans-serif; 
+            background-color: #11080b; /* 少し赤みがかった黒 */
+            color: #f8fafc; 
+            margin: 0; 
+            overflow-x: hidden; 
+        }
+
+        .stadium-hero { background: radial-gradient(circle at 50% 120%, #831843 0%, #11080b 80%); }
+
+        .hero-title {
+            font-size: clamp(2.5rem, 8vw, 6rem);
+            font-weight: 900;
+            font-style: italic;
+            color: #fbcfe8; /* 桜色 */
+            letter-spacing: -0.05em;
+            line-height: 1;
+            text-shadow: 0 0 20px rgba(244, 114, 182, 0.5);
+        }
+
+        .turf-surface { 
+            transition: background-color 0.8s ease; 
+            background-image: repeating-linear-gradient(90deg, transparent, transparent 40px, rgba(0,0,0,0.15) 40px, rgba(0,0,0,0.15) 80px); 
+            position: relative; 
+            min-height: 400px;
+        }
+        .turf-firm { background-color: #166534; }     
+        .turf-good { background-color: #14532d; }     
+        .turf-yielding { background-color: #064e3b; } 
+        .turf-soft { background-color: #022c22; }     
+
+        .horse-unit { 
+            transition: left 2.5s cubic-bezier(0.2, 0, 0.2, 1), top 2.5s cubic-bezier(0.2, 0, 0.2, 1);
+            position: absolute;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            font-weight: 900;
+            border: 2px solid;
+            cursor: pointer;
+            z-index: 30;
+            width: 26px;
+            height: 26px;
+            font-size: 11px;
+            transform: translateX(-50%);
+        }
+
+        .cyber-panel { 
+            background: rgba(24, 10, 16, 0.8); 
+            border: 1px solid rgba(244, 114, 182, 0.2); 
+            backdrop-filter: blur(12px); 
+        }
+
+        select option { background-color: #180a10 !important; color: white !important; }
+        .glow-text { text-shadow: 0 0 10px rgba(244, 114, 182, 0.7); }
+        .animate-fade-in { animation: fadeIn 0.5s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <div id="intro-layer" class="fixed inset-0 z-[100] flex flex-col items-center justify-center stadium-hero transition-all duration-1000">
+        <div class="text-center px-6">
+            <h1 class="hero-title">OSAKA HAI 2026</h1>
+            <p class="text-xl text-pink-300 mt-4 tracking-[0.3em] font-bold">AI FULL ANALYSIS</p>
+            <p class="text-sm text-pink-500/80 mt-2 tracking-widest">ー 過去10年の完全言語化モデル ー</p>
+            <button id="start-app-btn" class="mt-12 px-12 py-5 bg-gradient-to-r from-pink-500 to-rose-400 hover:from-pink-400 hover:to-rose-300 text-white font-black text-2xl skew-x-[-12deg] transition-all shadow-[0_0_30px_rgba(244,114,182,0.4)]">
+                <span class="inline-block skew-x-[12deg]">シミュレーション開始</span>
+            </button>
+        </div>
+    </div>
+
+    <div id="main-layer" class="hidden opacity-0 flex-1 flex flex-col p-4 max-w-[1400px] mx-auto w-full transition-opacity duration-1000">
+        
+        <header class="flex flex-col lg:flex-row justify-between items-center mb-6 gap-4">
+            <div class="flex items-center gap-4">
+                <i class="fas fa-crown text-3xl text-pink-400"></i>
+                <div>
+                    <h1 class="text-2xl font-black italic text-white tracking-tighter">OSAKA HAI 2026</h1>
+                    <p class="text-[10px] text-pink-400 font-bold tracking-widest uppercase">Predictive Analysis Model</p>
+                </div>
+            </div>
+            <div class="flex gap-4 w-full lg:w-auto">
+                <div class="cyber-panel px-4 py-2 rounded-lg flex-1">
+                    <label class="text-[10px] text-pink-400 font-bold block mb-1">HORSE SELECTOR</label>
+                    <select id="horse-selector" class="w-full bg-transparent text-white text-sm outline-none font-bold border-none">
+                        <option value="">分析対象を選択</option>
+                    </select>
+                </div>
+                <div class="cyber-panel px-4 py-2 rounded-lg flex-1">
+                    <label class="text-[10px] text-yellow-500 font-bold block mb-1">TRACK CONDITION</label>
+                    <select id="track-condition" class="w-full bg-transparent text-white text-sm outline-none font-bold border-none">
+                        <option value="firm">良 (Firm)</option>
+                        <option value="good">稍重 (Good)</option>
+                        <option value="yielding">重 (Yielding)</option>
+                        <option value="soft">不良 (Soft)</option>
+                    </select>
+                </div>
+            </div>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 flex-grow">
+            <div class="lg:col-span-4 flex flex-col gap-4">
+                <div class="cyber-panel rounded-xl p-5 border-t-4 border-pink-500 flex-grow relative overflow-hidden">
+                    <div class="flex justify-between items-center mb-4">
+                        <div class="flex items-center gap-2">
+                            <i class="fas fa-chart-radar text-pink-400 text-xs"></i>
+                            <h3 class="text-pink-400 font-black text-sm glow-text uppercase">AI ANALYSIS RESULTS</h3>
+                        </div>
+                        <div id="ai-loading" class="hidden animate-spin h-4 w-4 border-2 border-pink-400 border-t-transparent rounded-full"></div>
+                    </div>
+                    <div id="analysis-content" class="text-sm text-gray-200 leading-relaxed overflow-y-auto max-h-[400px] pr-2 scrollbar-thin scrollbar-thumb-pink-900">
+                        <p class="text-center py-20 text-gray-500 italic text-xs">馬を選択すると解析レポートが生成されます</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="cyber-panel rounded-xl p-4 border-l-4 border-yellow-500">
+                        <h4 class="text-[10px] text-yellow-500 font-bold mb-2 uppercase">AI総合スコア (順位)</h4>
+                        <div id="score-display" class="text-xl font-black text-white">--</div>
+                    </div>
+                    <div class="cyber-panel rounded-xl p-4 border-l-4 border-pink-500">
+                        <h4 class="text-[10px] text-pink-400 font-bold mb-2 uppercase">勝率 / 複勝率 (順位)</h4>
+                        <div id="rate-display" class="text-xs text-gray-400 font-bold leading-tight">--</div>
+                    </div>
+                </div>
+
+                <div class="flex gap-2 mb-2">
+                    <button id="copy-btn" class="flex-1 py-2 bg-slate-800 hover:bg-slate-700 text-[10px] font-bold rounded border border-slate-600 transition-all">
+                        <i class="fas fa-copy mr-1"></i> 結果をコピー
+                    </button>
+                    <button id="share-sns-btn" class="flex-1 py-2 bg-pink-900/40 hover:bg-pink-800/60 text-[10px] font-bold rounded border border-pink-500/50 transition-all text-pink-300">
+                        <i class="fab fa-x-twitter mr-1"></i> Xでシェア
+                    </button>
+                </div>
+            </div>
+
+            <div class="lg:col-span-8 flex flex-col gap-4">
+                <div class="bg-slate-900/50 p-2 rounded-xl flex gap-1">
+                    <button class="phase-btn flex-1 py-3 text-xs font-black rounded-lg transition-all bg-pink-500 text-white shadow-lg" data-phase="gate">GATE</button>
+                    <button class="phase-btn flex-1 py-3 text-xs font-black rounded-lg transition-all bg-slate-800 text-gray-400" data-phase="start">START</button>
+                    <button class="phase-btn flex-1 py-3 text-xs font-black rounded-lg transition-all bg-slate-800 text-gray-400" data-phase="goal">GOAL</button>
+                </div>
+
+                <div class="relative flex-grow min-h-[480px] rounded-xl overflow-hidden border border-pink-900/50 bg-slate-950/50 shadow-[inset_0_0_50px_rgba(0,0,0,0.5)]">
+                    <div id="visual-track" class="absolute inset-0 turf-surface turf-firm">
+                        <div class="absolute right-[15%] top-0 bottom-0 w-2 bg-white/40 z-10 shadow-[0_0_20px_rgba(255,255,255,0.3)]"></div>
+                        <div id="track-field" class="absolute inset-0 py-8"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 画像から読み取った出走馬データと枠順・オッズを反映（ベース勝率・複勝率を追加）
+        const horseDataRaw = [
+            { no: 1, name: "サントストックトン", age: 7, style: "差し", sire: "非ディープ", weight: 470, prev: "G2", frame: "white", odds: 603.7, baseWin: 0.1, basePlace: 0.5 },
+            { no: 2, name: "マテンロウレオ", age: 7, style: "差し", sire: "非ディープ", weight: 488, prev: "G2", frame: "black", odds: 43.2, baseWin: 1.8, basePlace: 6.0 },
+            { no: 3, name: "セイウンハーデス", age: 7, style: "先行", sire: "ディープ系", weight: 474, prev: "G2", frame: "black", odds: 28.0, baseWin: 2.8, basePlace: 9.0 },
+            { no: 4, name: "ダノンデサイル", age: 5, style: "差し", sire: "非ディープ", weight: 514, prev: "G1", frame: "red", odds: 4.3, baseWin: 18.0, basePlace: 45.0 },
+            { no: 5, name: "ショウヘイ", age: 4, style: "先行", sire: "非ディープ", weight: 470, prev: "G2", frame: "red", odds: 6.6, baseWin: 12.0, basePlace: 32.0 },
+            { no: 6, name: "メイショウタバル", age: 5, style: "逃げ", sire: "非ディープ", weight: 512, prev: "G1", frame: "blue", odds: 7.3, baseWin: 11.0, basePlace: 30.0 },
+            { no: 7, name: "エコロディノス", age: 4, style: "先行", sire: "非ディープ", weight: 486, prev: "G2", frame: "blue", odds: 21.0, baseWin: 3.8, basePlace: 12.0 },
+            { no: 8, name: "エコロヴァルツ", age: 5, style: "先行", sire: "非ディープ", weight: 492, prev: "G2", frame: "yellow", odds: 20.9, baseWin: 3.8, basePlace: 12.0 },
+            { no: 9, name: "ヨーホーレイク", age: 8, style: "差し", sire: "ディープ系", weight: 528, prev: "G2", frame: "yellow", odds: 27.9, baseWin: 2.8, basePlace: 9.5 },
+            { no: 10, name: "ボルドグフーシュ", age: 7, style: "差し", sire: "非ディープ", weight: 510, prev: "G2", frame: "green", odds: 67.2, baseWin: 1.2, basePlace: 4.0 },
+            { no: 11, name: "デビットバローズ", age: 7, style: "先行", sire: "非ディープ", weight: 514, prev: "G3以下", frame: "green", odds: 28.3, baseWin: 2.8, basePlace: 9.0 },
+            { no: 12, name: "レーベンスティール", age: 6, style: "先行", sire: "ディープ系", weight: 484, prev: "G2", frame: "orange", odds: 8.8, baseWin: 9.0, basePlace: 26.0 },
+            { no: 13, name: "ファウストラーゼン", age: 4, style: "差し", sire: "非ディープ", weight: 462, prev: "G3以下", frame: "orange", odds: 50.5, baseWin: 1.5, basePlace: 5.0 },
+            { no: 14, name: "タガノデュード", age: 5, style: "差し", sire: "非ディープ", weight: 498, prev: "G3以下", frame: "pink", odds: 31.9, baseWin: 2.5, basePlace: 8.0 },
+            { no: 15, name: "クロワデュノール", age: 4, style: "先行", sire: "非ディープ", weight: 512, prev: "G1", frame: "pink", odds: 3.1, baseWin: 25.0, basePlace: 55.0 }
+        ];
+
+        const frameColors = {
+            white: "bg-gray-100 text-black border-gray-400", 
+            black: "bg-gray-900 text-white border-gray-600", 
+            red: "bg-red-600 text-white border-red-800", 
+            blue: "bg-blue-600 text-white border-blue-800", 
+            yellow: "bg-yellow-400 text-black border-yellow-600", 
+            green: "bg-green-600 text-white border-green-800", 
+            orange: "bg-orange-500 text-white border-orange-700", 
+            pink: "bg-pink-400 text-white border-pink-600"
+        };
+
+        let processedData = [];
+        let horseElements = [];
+
+        // 大阪杯専用アルゴリズムでスコアを計算
+        function calculateRates(condition) {
+            const condFactor = { firm: 1.0, good: 0.95, yielding: 0.9, soft: 0.85 }[condition];
+            
+            const currentHorses = horseDataRaw.map(h => {
+                let score = 50; // 基礎点
+                
+                // 1. 年齢フィルター (4-5歳優勢、6歳以上減点)
+                if (h.age <= 5) score += 20;
+                else score -= 15;
+
+                // 2. 脚質 (先行力重視)
+                if (h.style === "先行" || h.style === "逃げ") score += 25;
+                else if (h.style === "差し") score += 5;
+                else score -= 10; // 追込は減点
+
+                // 3. 血統 (ディープ系加点)
+                if (h.sire === "ディープ系") score += 10;
+
+                // 4. 馬体重 (480-520kgゾーン)
+                if (h.weight >= 480 && h.weight <= 520) score += 10;
+
+                // 5. 前走ローテ (G2以上)
+                if (h.prev === "G1" || h.prev === "G2") score += 15;
+
+                // 馬場状態の微細な影響
+                score = Math.round(score * condFactor);
+                if (score > 100) score = 100;
+                if (score < 20) score = 20 + Math.floor(Math.random() * 10);
+
+                // 大阪杯のスコアをベースに勝率・複勝率を変動
+                const adaptValue = score / 85; 
+                const win = parseFloat((h.baseWin * adaptValue).toFixed(1));
+                const place = parseFloat((h.basePlace * adaptValue).toFixed(1));
+
+                return { ...h, currentScore: score, currentWin: win, currentPlace: place };
+            });
+
+            const scoreSorted = [...currentHorses].sort((a, b) => b.currentScore - a.currentScore);
+            const winSorted = [...currentHorses].sort((a, b) => b.currentWin - a.currentWin);
+            const placeSorted = [...currentHorses].sort((a, b) => b.currentPlace - a.currentPlace);
+
+            processedData = currentHorses.map(h => ({
+                ...h,
+                scoreRank: scoreSorted.findIndex(x => x.no === h.no) + 1,
+                winRank: winSorted.findIndex(x => x.no === h.no) + 1,
+                placeRank: placeSorted.findIndex(x => x.no === h.no) + 1
+            }));
+        }
+
+        // 指定のフォーマットとルールに基づいてテキストを生成
+        function generateAIReport(h, conditionId) {
+            let report = `【大阪杯 AI解析結果: ${h.name}】\n\n`;
+            
+            report += `■プロフィール分析: ${h.age}歳 / 父${h.sire} / 前走${h.prev}\n`;
+            if (h.age <= 5 && (h.prev === "G1" || h.prev === "G2")) {
+                report += `過去10年の好走条件である「4〜5歳」「G2以上の王道ローテ」を完全に満たしており、本競走に対する極めて高い適性と充実度が伺えます。\n`;
+            } else if (h.age >= 6) {
+                report += `データ上、6歳以上の勝率は極めて低く割引が必要です。年齢的ビハインドを能力の絶対値でカバーできるかが最大の鍵となります。\n`;
+            } else {
+                report += `年齢または前走ローテーションにおいて、過去の主要な勝ちパターンから一部外れる要素を含んでいます。\n`;
+            }
+
+            report += `\n■展開予測: ${h.style} (馬体重: ${h.weight}kg)\n`;
+            if (h.style === "逃げ" || h.style === "先行") {
+                report += `本競走の絶対条件である「4角5番手以内」を確保できる先行力を有しています。道中でポジションを維持しつつ、後半34秒台の持続力勝負に持ち込める極めて有利なプロファイルです。`;
+            } else {
+                report += `後方からのポジションになる可能性が高く、過去データからは「2着・3着」までが基本線となります。極端なハイペースなど、展開の大きな恩恵と圧倒的な持続力が要求されます。`;
+            }
+
+            if (h.weight >= 480 && h.weight <= 520) {
+                report += `また、馬体重は好走ゾーン（500kg前後）に合致しており、パワーとスピードのバランスが最適化されています。`;
+            }
+
+            report += `\n\n■総合評価\n`;
+            report += `AI算出スコア ${h.currentScore} (第${h.scoreRank}位)。\n`;
+            
+            let matchLevel = "B";
+            if(h.currentScore >= 85) matchLevel = "S (完全合致)";
+            else if(h.currentScore >= 70) matchLevel = "A (高水準)";
+            
+            report += `血統背景や脚質を総合的に加味した結果、今回の期待値は「${matchLevel}」と判定されました。`;
+
+            return report;
+        }
+
+        function analyzeHorse(no) {
+            const h = processedData.find(x => x.no == no);
+            const cond = document.getElementById('track-condition').value;
+            const loader = document.getElementById('ai-loading');
+            
+            document.getElementById('score-display').innerHTML = `${h.currentScore} <span class="text-[11px] text-pink-400 ml-1">(${h.scoreRank}位/15頭)</span>`;
+            document.getElementById('rate-display').innerHTML = `
+                <div class="flex justify-between"><span>勝率:</span> <span class="text-white">${h.currentWin}% (${h.winRank}位/15頭)</span></div>
+                <div class="flex justify-between mt-1"><span>複勝率:</span> <span class="text-white">${h.currentPlace}% (${h.placeRank}位/15頭)</span></div>
+            `;
+
+            loader.classList.remove('hidden');
+            document.getElementById('analysis-content').innerHTML = ``;
+
+            setTimeout(() => {
+                const report = generateAIReport(h, cond);
+                document.getElementById('analysis-content').innerHTML = `<div class="animate-fade-in">${report.replace(/\n/g, '<br>')}</div>`;
+                loader.classList.add('hidden');
+            }, 800);
+        }
+
+        function updatePositions(phase) {
+            horseElements.forEach(item => {
+                const h = processedData.find(d => d.no === item.data.no);
+                const rowStep = 90 / 15; // 15頭立てに変更
+                const y = (h.no - 1) * rowStep + 5;
+                let x = phase === 'gate' ? 6 : (phase === 'start' ? (20 + (Math.random() * 20)) : (45 + (15 - h.scoreRank) * 2 + (Math.random() * 5)));
+                if (x > 85) x = 85;
+                item.el.style.left = `${x}%`;
+                item.el.style.top = `${y}%`;
+            });
+            document.querySelectorAll('.phase-btn').forEach(btn => {
+                const active = btn.dataset.phase === phase;
+                btn.className = `phase-btn flex-1 py-3 text-xs font-black rounded-lg transition-all ${active ? 'bg-pink-500 text-white shadow-[0_0_15px_rgba(244,114,182,0.5)]' : 'bg-slate-800 text-gray-400'}`;
+            });
+        }
+
+        document.getElementById('start-app-btn').onclick = () => {
+            document.getElementById('intro-layer').style.display = 'none';
+            document.getElementById('main-layer').classList.remove('hidden');
+            setTimeout(() => {
+                document.getElementById('main-layer').style.opacity = '1';
+                calculateRates('firm');
+                const field = document.getElementById('track-field');
+                const sel = document.getElementById('horse-selector');
+                horseDataRaw.forEach(h => {
+                    const el = document.createElement('div');
+                    el.className = `horse-unit ${frameColors[h.frame]} shadow-xl`;
+                    el.textContent = h.no;
+                    el.onclick = () => { sel.value = h.no; analyzeHorse(h.no); };
+                    field.appendChild(el);
+                    horseElements.push({ el, data: h });
+                    const opt = document.createElement('option');
+                    opt.value = h.no; 
+                    opt.textContent = `${h.no}. ${h.name}`; // オッズを削除
+                    sel.appendChild(opt);
+                });
+                updatePositions('gate');
+            }, 100);
+        };
+
+        document.getElementById('track-condition').onchange = (e) => {
+            document.getElementById('visual-track').className = `absolute inset-0 turf-surface turf-${e.target.value}`;
+            calculateRates(e.target.value);
+            updatePositions('gate');
+            if(document.getElementById('horse-selector').value) analyzeHorse(document.getElementById('horse-selector').value);
+        };
+
+        document.getElementById('horse-selector').onchange = (e) => { if(e.target.value) analyzeHorse(e.target.value); };
+        document.querySelectorAll('.phase-btn').forEach(btn => { btn.onclick = (e) => updatePositions(e.target.dataset.phase); });
+
+        // シェア機能
+        document.getElementById('copy-btn').onclick = () => {
+            const content = document.getElementById('analysis-content').innerText;
+            const score = document.getElementById('score-display').innerText.replace(/\s+/g, ' ');
+            if (!content || content.includes('馬を選択')) return alert('先に分析を実行してください');
+            const shareText = `【大阪杯 AI分析シミュレーター】\n${content}\n#大阪杯 #AI予想\n${window.location.href}`;
+            navigator.clipboard.writeText(shareText).then(() => alert('結果をコピーしました！noteのコメント欄に貼り付けられます。'));
+        };
+
+        document.getElementById('share-sns-btn').onclick = () => {
+            const score = document.getElementById('score-display').innerText.replace(/\s+/g, ' ');
+            const horseName = document.getElementById('horse-selector').options[document.getElementById('horse-selector').selectedIndex].text;
+            if (horseName === "分析対象を選択") return alert('先に分析を実行してください');
+            const shareText = encodeURIComponent(`大阪杯 AI分析シミュレーターで「${horseName}」を解析！\nAIスコア: ${score}\n\n#大阪杯 #AI競馬予想 #otomorisizuku\n`);
+            const url = encodeURIComponent(window.location.href);
+            window.open(`https://twitter.com/intent/tweet?text=${shareText}&url=${url}`, '_blank');
+        };
+    </script>
+</body>
+</html>
